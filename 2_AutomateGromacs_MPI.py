@@ -413,6 +413,18 @@ def format_gpu_preflight(gpu_info):
     )
 
 
+def scheduler_managed_execution():
+    """Return true when LSF owns CPU/GPU placement for this process."""
+    return bool(os.environ.get("LSB_JOBID") or os.environ.get("LSB_BIND_CPU_LIST"))
+
+
+def gromacs_pinning_args(pin_offset):
+    """Respect an LSF cpuset; retain legacy NUMA pinning outside the scheduler."""
+    if scheduler_managed_execution():
+        return "-pin auto"
+    return f"-pin on -pinoffset {pin_offset}"
+
+
 def resolve_existing_path(base_directory, candidate):
     if not candidate:
         return None
@@ -573,7 +585,8 @@ def run_mdrun_with_fallback(
             if has_vs:
                 print("⚠️ Virtual sites detected → forcing -update cpu (no GPU update).")
 
-    cpu_cmd = f"{base_cmd} -pin on -pinoffset {pin_offset} "
+    pin_args = gromacs_pinning_args(pin_offset)
+    cpu_cmd = f"{base_cmd} {pin_args} "
     if not external_mpi:
         cpu_cmd += f"-ntmpi {ntmpi} "
     cpu_cmd += f"-ntomp {threads}"
@@ -605,7 +618,7 @@ def run_mdrun_with_fallback(
     attempted_gpu = False
     for profile in profiles:
         attempted_gpu = True
-        cmd = f"{base_cmd} -pin on -pinoffset {pin_offset} "
+        cmd = f"{base_cmd} {pin_args} "
         if not external_mpi:
             cmd += f"-ntmpi {ntmpi} "
         cmd += f"-ntomp {threads} -gpu_id {gpu_selector} {profile['flags']}"
@@ -1744,8 +1757,17 @@ def setup_md(
 
     available_threads = max(1, threads)
 
-    # --- Environment setup (GPU isolation like 2A_AutoGMXrestart.py) ---
-    if use_gpu and gpu_id is not None and gpu_id >= 0:
+    # --- Environment setup ---
+    # Triton's LSF configuration enforces CPU and GPU cgroups. Do not translate
+    # a logical device into a host-physical GPU or override CUDA visibility.
+    scheduler_managed = scheduler_managed_execution()
+    if use_gpu and scheduler_managed:
+        gpu_id_arg = "0"
+        print(
+            "🎯 Scheduler-managed GPU placement: preserving "
+            f"CUDA_VISIBLE_DEVICES={os.environ.get('CUDA_VISIBLE_DEVICES', 'unset')} and using logical GPU 0."
+        )
+    elif use_gpu and gpu_id is not None and gpu_id >= 0:
         os.environ["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
         if args.gpu_ids:
             os.environ["CUDA_VISIBLE_DEVICES"] = str(args.gpu_ids)
@@ -1786,7 +1808,7 @@ def setup_md(
     append_mdrun_log(directory, compute_reason or f"Compute mode: {'GPU' if use_gpu else 'CPU'}")
     append_mdrun_log(
         directory,
-        f"Resources: external_mpi={args.external_mpi} mpi_launcher={mpi_launcher or 'direct'} mpi_ranks={args.mpi_ranks} ntmpi={args.ntmpi} ntomp={available_threads} pinoffset={pin_offset} gpu_id={gpu_id} gpu_id_arg={gpu_id_arg}",
+        f"Resources: scheduler_managed={scheduler_managed} external_mpi={args.external_mpi} mpi_launcher={mpi_launcher or 'direct'} mpi_ranks={args.mpi_ranks} ntmpi={args.ntmpi} ntomp={available_threads} pinning={'auto' if scheduler_managed else f'offset={pin_offset}'} gpu_id={gpu_id} gpu_id_arg={gpu_id_arg} cuda_visible_devices={os.environ.get('CUDA_VISIBLE_DEVICES', 'unset')}",
     )
 
 
