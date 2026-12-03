@@ -49,6 +49,7 @@ cp ../../2_AutomateGromacs.py .
 cp ../../3A_AutomateGromacs.py .
 cp ../../3B_NETWORX.py .
 cp ../../3_PROTAC_Analysis.py .
+cp ../../pymacs_autocorrelation.py .
 cp ../../4PDF4MD.py .
 cp ../../4_MDfigs.txt .
 cp ../../4_GraphNotes.txt .
@@ -170,6 +171,33 @@ Expected Step 3A outputs depend on mode and installed libraries, but commonly in
 
 For this included protein-ligand walkthrough, `3A_AutomateGromacs.py` is the main analysis entry point. When the required inputs are present, it can automatically dispatch to `3B_NETWORX.py` for ligand/peptide-style interaction-network rendering. In PROTAC mode, it dispatches to the dedicated PROTAC analysis script instead.
 
+## Step F: dynamics, autocorrelation, and convergence
+
+Step F runs automatically after the supported Step 3 analysis path. It reads the generated analysis CSV files and does not repeat MD. Its results are written to:
+
+```text
+Analysis_Results/Autocorrelation/
+```
+
+The default run produces per-feature trace/ACF panels, numerical summaries, a correlation-time ranking, and a heatmap when multiple features are eligible. To revisit the analysis after changing Step F settings, rerun it directly:
+
+```bash
+conda activate mdanalysis
+
+# Recalculate all eligible Step F features from existing analysis outputs.
+python pymacs_autocorrelation.py --outdir Analysis_Results --acf-force
+
+# Examine a selected feature or time window without rerunning MD.
+python pymacs_autocorrelation.py \
+  --outdir Analysis_Results \
+  --acf-mode focused \
+  --acf-features "<feature-id-or-name>" \
+  --acf-start-ns 20 \
+  --acf-max-lag-ns 100
+```
+
+Use `autocorrelation_manifest.json` to identify the stable feature ids, figures, and data files. Correlation time and effective sample size describe the statistical dependence of saved trajectory frames; they are not direct estimates of affinity or experimental kinetic rates.
+
 ## Step 3B: network rendering
 
 ```bash
@@ -216,3 +244,4 @@ If a run is analyzed in PROTAC mode and `Analysis_Results/PROTAC/QC/protac_figur
 - CPU/GPU controls: `2_AutomateGromacs.py --ntomp --ntmpi --gpu-id --gpu-ids --no-gpu`
 - Multi-stage equilibration: `2_AutomateGromacs.py --equilibration-plan`
 - Pocket and interaction cutoffs: `3A_AutomateGromacs.py --pocket-cutoff --contact_cutoff --hbond-distance-cutoff --hbond-angle-cutoff`
+- Step F controls: `--acf-max-lag-ns --acf-frame-step --acf-start-ns --acf-end-ns --acf-mode --acf-features --acf-force --acf-rerender`

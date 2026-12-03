@@ -9,6 +9,7 @@ PyMACS is designed as a staged workflow. Different scripts generate different cl
 - `3A_AutomateGromacs.py` and `3A_AutomateGromacs_MPI.py` generate analysis-ready trajectories, plots, and summary tables.
 - `3B_NETWORX.py` renders ligand-residue or peptide-contact network figures when the required contact tables exist.
 - `3_PROTAC_Analysis.py` and `3_PROTAC_Analysis_MPI.py` generate a dedicated PROTAC analysis tree.
+- `pymacs_autocorrelation.py` runs Step F from saved analysis time series and can be used to rerun autocorrelation/convergence outputs without rerunning MD.
 - `4PDF4MD.py` assembles figurebook PDFs from the generated outputs.
 - `00_Pymacs_X_analysis.py` is an optional comparative dashboard builder for multi-run comparisons.
 
@@ -135,6 +136,37 @@ Biological macromolecule mode can additionally write chain-interface outputs suc
 - `Biomolecule_Chain_Interaction_Distances.png`
 
 Some outputs are mode-dependent. Protein-only or biological-system analyses intentionally skip ligand-only products when no ligand-style component is present.
+
+## Step F dynamics, autocorrelation, and convergence outputs
+
+Step F is enabled by default at the end of supported Step 3 workflows. It consumes existing time-resolved CSV outputs rather than rerunning the simulation and writes a reusable result tree under:
+
+- `Analysis_Results/Autocorrelation/`
+
+Key files include:
+
+- `autocorrelation_manifest.json`
+  Stable index of analyzed features, figures, data files, and resolved settings.
+- `run_manifest.json`
+  Compact provenance record for the Step F run.
+- `autocorrelation_summary.csv`
+  Per-feature integrated correlation-time and sampling summary.
+- `effective_sample_size.csv`
+  Effective independent-sample estimates for the eligible traces.
+- `convergence_by_window.csv`
+  First-half and second-half summary values for basic drift screening.
+- `feature_timeseries.csv.gz`
+  Consolidated sampled feature data.
+- `Data/<feature-id>.csv`
+  Per-feature time series used to compute each ACF.
+- `figures/<category>/<feature-id>.png`
+  Trace-and-ACF panels, grouped by Protein, Ligand, Interface, or PROTAC where applicable.
+- `figures/Overview/acf_rankings.png`
+  Ranked integrated-correlation-time overview.
+- `figures/Overview/acf_heatmap.png`
+  Multi-feature normalized-ACF heatmap when at least two features are available.
+
+The default comprehensive mode retains all eligible numerical features. The overview feature limit only changes the number shown in overview ranking plots; it does not omit underlying data or detailed per-feature plots.
 
 ## NETWORX / interaction-network outputs from `3B_NETWORX.py`
 
