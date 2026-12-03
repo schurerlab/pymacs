@@ -18,11 +18,11 @@ The Triton MD template now requests:
 
 ```bash
 #BSUB -n {threads}
-#BSUB -gpu "num={gpus}:mode=exclusive_process:aff=yes"
+#BSUB -gpu "num={gpus}:mode=exclusive_process"
 #BSUB -R "span[hosts=1] affinity[core(1,exclusive=(core,alljobs)):cpubind=core:membind=localprefer:distribute=pack]"
 ```
 
-This requests one exclusive physical core for each slot, binds job processes to those cores, uses NUMA-local memory preferentially, and asks LSF to keep the CPU placement local to the exclusive GPU. `LSB_RESOURCE_ENFORCE=cpu,gpu` makes the CPU and GPU assignments enforceable rather than advisory.
+This requests one exclusive physical core for each slot, binds job processes to those cores, uses NUMA-local memory preferentially, and requests an exclusive GPU. Triton's default GPU policy is strict GPU/CPU locality (`aff=yes`), but its scheduler rejects `aff=yes` when explicitly included in a job-level GPU request. `LSB_RESOURCE_ENFORCE=cpu,gpu` makes the CPU and GPU assignments enforceable rather than advisory.
 
 Inside an LSF job, PyMACS now preserves LSF's `CUDA_VISIBLE_DEVICES`, uses GROMACS logical GPU `0`, and uses `-pin auto` instead of a host-global `-pinoffset`. Outside LSF, the existing local NUMA/GPU behavior is retained.
 

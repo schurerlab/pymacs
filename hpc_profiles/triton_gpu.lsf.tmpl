@@ -8,7 +8,9 @@
 # LSF_PROCESS_TRACKING and LSB_RESOURCE_ENFORCE on Triton place this job in
 # CPU/GPU cgroups. Request one exclusive physical core per slot and leave
 # CPU/GPU NUMA placement to LSF; do not override it in the application.
-#BSUB -gpu "num={gpus}:mode=exclusive_process:aff=yes"
+# `aff=yes` is Triton's default strict GPU/CPU locality policy.  It is not
+# accepted as an explicit job-level option on this LSF deployment.
+#BSUB -gpu "num={gpus}:mode=exclusive_process"
 #BSUB -R "span[hosts=1] affinity[core(1,exclusive=(core,alljobs)):cpubind=core:membind=localprefer:distribute=pack]"
 #BSUB -oo {workdir}/{job_name}.%J.out
 #BSUB -eo {workdir}/{job_name}.%J.err

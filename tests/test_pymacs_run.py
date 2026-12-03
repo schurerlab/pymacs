@@ -83,7 +83,7 @@ class PyMACSRunTests(unittest.TestCase):
             self.assertIn("gromacs/2025.1-gcc-13.4.0-6vq7xfo", contents)
             self.assertIn("--mode peptide", contents)
             self.assertIn("--ntomp 16", contents)
-            self.assertIn('mode=exclusive_process:aff=yes', contents)
+            self.assertIn('mode=exclusive_process', contents)
             self.assertIn('exclusive=(core,alljobs)', contents)
             self.assertIn('CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-unset}', contents)
 
@@ -101,7 +101,7 @@ class PyMACSRunTests(unittest.TestCase):
                 capture_output=True,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn('#BSUB -gpu "num=1:mode=exclusive_process:aff=yes"', result.stdout)
+            self.assertIn('#BSUB -gpu "num=1:mode=exclusive_process"', result.stdout)
 
     def test_cli_validate_prints_the_next_setup_command(self):
         with tempfile.TemporaryDirectory() as temporary:
