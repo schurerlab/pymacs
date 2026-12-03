@@ -840,3 +840,5 @@ Software: MDAnalysis
 
 📌 Summary
 This optimized ligand-protein interaction map provides a clear, structured visualization of how PTC binds within the protein pocket, emphasizing strong vs. weak interactions. It allows researchers and drug designers to pinpoint the most critical residues involved in ligand recognition and stability, ultimately guiding drug optimization and structure-based drug design.
+STEP F — Dynamics, Autocorrelation & Convergence
+Step F is enabled by default and consumes existing Step C–E CSV time series. It writes Analysis_Results/Autocorrelation/autocorrelation_manifest.json, full feature data, correlation-time/effective-sample-size summaries, convergence windows, and trace/ACF panels. Re-run without MD: python pymacs_autocorrelation.py --outdir Analysis_Results --acf-force. Use --acf-rerender to rebuild presentation artifacts from cached numerical products where feasible.

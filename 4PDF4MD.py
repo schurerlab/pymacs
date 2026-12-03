@@ -25,6 +25,15 @@ import csv
 from typing import List, Optional, Tuple
 from pathlib import Path
 
+
+def resolve_step_f_figure(manifest_path: Path, figure: str | None) -> Path | None:
+    """Resolve either root-relative or manifest-relative Step F figure paths."""
+    if not figure:
+        return None
+    candidate = Path(figure)
+    candidates = [candidate] if candidate.is_absolute() else [manifest_path.parent.parent / candidate, manifest_path.parent / candidate]
+    return next((path for path in candidates if path.is_file()), None)
+
 from PIL import Image
 from rdkit import Chem
 from rdkit.Chem.Draw import rdMolDraw2D
@@ -1040,6 +1049,22 @@ def build_pdf():
                 any_figures_added = any_figures_added or added
         else:
             print(f"ℹ️ Distance histogram directory not found: {dist_dir}")
+
+    # Step F is optional for historical runs.  Its manifest is the sole
+    # contract so reports never guess at an incomplete autocorrelation run.
+    acf_manifest = Path("Analysis_Results/Autocorrelation/autocorrelation_manifest.json")
+    if acf_manifest.exists():
+        try:
+            import json
+            acf = json.loads(acf_manifest.read_text(encoding="utf-8"))
+            flow.append(Paragraph("Dynamics, Autocorrelation &amp; Convergence", styles["Heading1"]))
+            flow.append(Paragraph("Step F reports normalized autocorrelation traces and effective sample sizes from all eligible saved numerical observables.", styles["Body"]))
+            for entry in acf.get("features", [])[:25]:
+                figure = resolve_step_f_figure(acf_manifest, entry.get("figure"))
+                if figure:
+                    any_figures_added = add_figure_and_caption(flow, styles, str(figure), entry.get("title", "Autocorrelation"), "Trace (left) and normalized autocorrelation (right); see the Step F CSV files for full numerical values.") or any_figures_added
+        except Exception as exc:
+            print(f"⚠️ Could not add Step F figures: {exc}")
 
     if not any_figures_added:
         flow.append(Paragraph(

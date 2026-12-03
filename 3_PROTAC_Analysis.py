@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 from pymacs_component_utils import load_component_registry
 from pymacs_analysis_cache import record_stage_completion
+from pymacs_autocorrelation import add_autocorrelation_arguments, resolve_settings, run_autocorrelation
 from pymacs_progress import ProgressReporter
 from pymacs_native_contacts import (
     contact_fraction,
@@ -558,6 +559,7 @@ def parse_args() -> argparse.Namespace:
         write_final_trajectory=True,
         use_final_trajectory=True,
     )
+    add_autocorrelation_arguments(parser)
     return apply_runtime_mode_defaults(parser.parse_args())
 
 
@@ -4525,6 +4527,8 @@ def main() -> int:
     execute_stage(runtime_profiler, "Write figure manifest", figure_registry.write)
     execute_stage(runtime_profiler, "Write runtime profile", runtime_profiler.write)
     execute_stage(runtime_profiler, "Write analysis manifest", write_analysis_manifest, args, outdir)
+    if resolve_settings(args)["autocorrelation"]:
+        run_autocorrelation(outdir, resolve_settings(args))
     PROGRESS.finish()
     log(f"Analysis complete. Outputs written under {outdir}")
     return 0

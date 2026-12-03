@@ -3800,6 +3800,19 @@ def tabbed_sections(sections: list[tuple[str, str, str]]) -> str:
     return f'<section id="analysis-tabs" class="dashboard-tabs-shell"><div class="dashboard-tabs" role="tablist" aria-label="Result analyses">{tabs}</div>{panels}</section>'
 
 
+def autocorrelation_section(root: Path) -> str:
+    """Optional Step F consumer; old result folders intentionally return empty."""
+    path = root / "Autocorrelation" / "autocorrelation_manifest.json"
+    if not path.exists(): return ""
+    try: manifest = json.loads(path.read_text(encoding="utf-8"))
+    except Exception: return ""
+    rows = manifest.get("features", [])
+    categories = sorted({str(row.get("category", "Other")) for row in rows})
+    items = "".join(f'<li data-acf-category="{escape(str(r.get("category","Other")))}"><b>{escape(str(r.get("title",r.get("id","feature"))))}</b> — correlation time {float(r.get("correlation_time_frames",0)):.2g} frames; ESS {float(r.get("effective_sample_size",0)):.2g}. <a href="{escape(str(r.get("data","")))}">data</a></li>' for r in rows)
+    filters = " ".join(f'<button type="button" data-acf-filter="{escape(c)}">{escape(c)}</button>' for c in categories)
+    return f'''<section class="gallery-section"><div class="section-head"><div><div class="eyebrow">Step F</div><h2>Dynamics, autocorrelation & convergence</h2><p>Autocorrelation is calculated from every eligible saved numerical trace. Filter the feature list by category; linked CSVs retain exact sampled values.</p></div></div><div class="pills"><button type="button" data-acf-filter="all">All</button>{filters}</div><ul class="acf-features">{items}</ul><p><a href="Autocorrelation/autocorrelation_summary.csv">Download summary</a> · <a href="Autocorrelation/convergence_by_window.csv">Download convergence windows</a></p></section>'''
+
+
 def portal_chrome_html() -> tuple[str, str, str]:
     """Return the portal identity that must travel with every dossier.
 
@@ -3848,6 +3861,7 @@ def build_document(system_name: str, context: PartnerContext, cards: list[str], 
  document.querySelectorAll('.js-plotly-plot').forEach(source=>source.addEventListener('dblclick',event=>{{event.preventDefault();event.stopImmediatePropagation();open(source)}},true));
  document.getElementById('graph-modal-close').addEventListener('click',close);modal.addEventListener('click',event=>{{if(event.target===modal)close()}});document.addEventListener('keydown',event=>{{if(event.key==='Escape')close()}});
  document.querySelectorAll('[data-dashboard-tab]').forEach(button=>button.addEventListener('click',()=>{{const target=button.dataset.dashboardTab;document.querySelectorAll('[data-dashboard-tab]').forEach(item=>item.setAttribute('aria-selected',String(item===button)));document.querySelectorAll('.dashboard-panel').forEach(panel=>{{const active=panel.id===`panel-${{target}}`;panel.hidden=!active;panel.classList.toggle('is-active',active);if(active)panel.querySelectorAll('.js-plotly-plot').forEach(plot=>Plotly.Plots.resize(plot))}})}}));
+ document.querySelectorAll('[data-acf-filter]').forEach(button=>button.addEventListener('click',()=>{{const selected=button.dataset.acfFilter;document.querySelectorAll('[data-acf-category]').forEach(row=>row.hidden=selected!=='all'&&row.dataset.acfCategory!==selected)}}));
  document.querySelectorAll('.js-ligand-3d').forEach(el=>{{try{{const raw=atob(el.dataset.structureB64),viewer=$3Dmol.createViewer(el,{{backgroundColor:'#05060a',antialias:true}});viewer.addModel(raw,el.dataset.format);viewer.setStyle({{}},{{stick:{{radius:.105,color:'#ffe66d'}},sphere:{{scale:.16,color:'#ffe66d'}}}});viewer.setStyle({{elem:'N'}},{{stick:{{radius:.105,color:'#35d0ff'}},sphere:{{scale:.16,color:'#35d0ff'}}}});viewer.setStyle({{elem:'O'}},{{stick:{{radius:.105,color:'#ff3b5c'}},sphere:{{scale:.16,color:'#ff3b5c'}}}});viewer.setStyle({{elem:'Cl'}},{{stick:{{radius:.105,color:'#18ff8b'}},sphere:{{scale:.20,color:'#18ff8b'}}}});viewer.zoomTo();viewer.render();addEventListener('resize',()=>viewer.resize())}}catch(_){{el.textContent='3D ligand preview unavailable.'}}}});
  document.querySelectorAll('.js-complex-3d').forEach(el=>{{try{{const viewer=$3Dmol.createViewer(el,{{backgroundColor:'#05060a',antialias:true}}),raw=atob(el.dataset.structureB64),ligand=el.dataset.ligand,pdbLigand=el.dataset.pdbLigand||ligand,finalLigand=el.dataset.finalLigandB64?atob(el.dataset.finalLigandB64):'',chains=el.dataset.partnerChains.split(',').filter(Boolean),pdbModel=viewer.addModel(raw,'pdb'),ligandModel=finalLigand?viewer.addModel(finalLigand,'mol2'):null;const ligandStyle={{stick:{{radius:.20,colorscheme:'Jmol',singleBonds:false,aromaticStyle:'solid'}},sphere:{{scale:.25,colorscheme:'Jmol'}}}},clear=()=>{{pdbModel.setStyle({{}},{{}});if(ligandModel)ligandModel.setStyle({{}},{{}})}},paintLigand=()=>{{if(ligandModel)ligandModel.setStyle({{}},ligandStyle)}};const render=(mode,chain='')=>{{clear();pdbModel.setStyle({{hetflag:false}},{{cartoon:{{color:'spectrum'}}}});if(mode==='complex'){{pdbModel.setStyle({{hetflag:true}},{{stick:{{radius:.16,colorscheme:'Jmol'}}}});if(ligandModel)pdbModel.setStyle({{resn:pdbLigand}},{{}});paintLigand();viewer.zoomTo()}}if(mode==='chain'&&chain){{pdbModel.setStyle({{}},{{cartoon:{{color:'#34495e',opacity:.18}}}});pdbModel.setStyle({{chain}},{{cartoon:{{color:'#35d0ff'}},stick:{{radius:.10}}}});viewer.zoomTo({{chain}})}}if(mode==='partner'&&chains.length){{pdbModel.setStyle({{}},{{cartoon:{{color:'#34495e',opacity:.18}}}});pdbModel.setStyle({{chain:chains[0]}},{{cartoon:{{color:'#ffe66d'}},stick:{{radius:.10}}}});viewer.zoomTo({{chain:chains[0]}})}}if(mode==='interface'&&chains.length>1){{const sel={{chain:chains[0]}};pdbModel.setStyle({{}},{{cartoon:{{color:'#34495e',opacity:.22}}}});pdbModel.setStyle({{chain:chains[0]}},{{cartoon:{{color:'#35d0ff'}}}});pdbModel.setStyle({{within:{{distance:5,sel}}}},{{cartoon:{{color:'#ffe66d'}},stick:{{radius:.10}}}});viewer.zoomTo({{within:{{distance:7,sel}}}})}}if(mode==='pocket'&&pdbLigand){{pdbModel.setStyle({{}},{{cartoon:{{color:'#34495e',opacity:.28}}}});pdbModel.setStyle({{within:{{distance:5,sel:{{resn:pdbLigand}}}}}},{{cartoon:{{color:'#35d0ff'}},stick:{{radius:.10}}}});pdbModel.setStyle({{resn:pdbLigand}},{{}});paintLigand();viewer.zoomTo({{resn:pdbLigand}})}}if(mode==='protein')viewer.zoomTo();viewer.render();el.parentElement.querySelectorAll('[data-structure-view]').forEach(button=>button.classList.toggle('is-active',button.dataset.structureView===mode&&(mode!=='chain'||button.dataset.chainId===chain)))}};el.parentElement.querySelectorAll('[data-structure-view]').forEach(button=>button.addEventListener('click',()=>render(button.dataset.structureView,button.dataset.chainId||'')));render('complex');addEventListener('resize',()=>viewer.resize())}}catch(_){{el.textContent='3D final-structure preview unavailable.'}}}});
 }})();
@@ -4435,6 +4449,7 @@ def main() -> None:
                                  if is_multichain_system else section_html("Distances", "Partner-residue separations", f"Explore every calculated {context.relationship_label} separation without collapsing pair context.", groups["distances"])) + distance_carousel_html(analysis)
     coupled = component_key + (component_lanes_section_html(root, "Coupled dynamics", "Structure and contacts", f"Compare secondary structure with {context.relationship_label} contacts and detected trajectory segments.", groups["coupled"], component_cards["coupled"], analysis, context)
                                if is_multichain_system else section_html("Coupled dynamics", "Structure and contacts", f"Compare secondary structure with {context.relationship_label} contacts and detected trajectory segments.", groups["coupled"]))
+    dynamics = autocorrelation_section(root)
     dashboard = tabbed_sections([
         ("overview", "Overview", component_key + overview + peptide_topology + interface_rin["overview"] + network_explorer),
         ("stability", "Stability", stability),
@@ -4444,6 +4459,7 @@ def main() -> None:
         ("chemistry", "Contact chemistry", chemistry),
         ("distances", "Distances", distances),
         ("coupled", "Coupled dynamics", coupled),
+        ("dynamics", "Dynamics / ACF", dynamics),
         ("provenance", "Data & provenance", provenance_panel),
         ("interface-evidence", "Interface maps", interface_evidence),
         ("interfaces", "Protein interfaces", "" if context.partner_kind == "protein_chain" else interface_rin["protein_detail"]),

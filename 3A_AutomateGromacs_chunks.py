@@ -356,6 +356,8 @@ parser.add_argument(
 )
 
 
+from pymacs_autocorrelation import add_autocorrelation_arguments, resolve_settings, run_autocorrelation
+add_autocorrelation_arguments(parser)
 args = parser.parse_args()
 if args.interface_contact_cutoff is None:
     args.interface_contact_cutoff = args.contact_cutoff
@@ -735,6 +737,12 @@ def dispatch_to_protac_analysis():
         raise SystemExit("❌ PROTAC mode selected, but 3_PROTAC_Analysis.py was not found in the current directory.")
 
     cmd = [sys.executable, protac_script]
+    acf = resolve_settings(args)
+    cmd += ["--autocorrelation" if acf["autocorrelation"] else "--no-autocorrelation", "--acf-mode", acf["acf_mode"], "--acf-max-lag-ns", str(acf["acf_max_lag_ns"]), "--acf-frame-step", str(acf["acf_frame_step"]), "--acf-contact-threshold", str(acf["acf_contact_threshold"]), "--acf-overview-feature-limit", str(acf["acf_overview_feature_limit"]), "--acf-start-ns", str(acf["acf_start_ns"])]
+    if acf["acf_end_ns"] is not None: cmd += ["--acf-end-ns", str(acf["acf_end_ns"])]
+    if acf["acf_features"]: cmd += ["--acf-features", str(acf["acf_features"])]
+    if acf["acf_force"]: cmd.append("--acf-force")
+    if acf["acf_rerender"]: cmd.append("--acf-rerender")
 
     if args.headless:
         cmd.extend(["--headless", "--frame-step", "10"])
@@ -4456,6 +4464,8 @@ def run_native_contact_q_suite():
 
 
 run_native_contact_q_suite()
+if resolve_settings(args)["autocorrelation"]:
+    run_autocorrelation(OUTPUT_DIR, resolve_settings(args))
 
 if "u" in globals():
     del u

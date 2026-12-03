@@ -208,3 +208,15 @@ This universal caption applies to all residue-specific distance distribution plo
 
 ---
 # END OF CAPTIONS
+
+---
+
+Autocorrelation/figures/Overview/acf_rankings.png
+Figure F1. Dynamics, Autocorrelation & Convergence Ranking
+This optional Step F overview ranks eligible saved trajectory observables by integrated autocorrelation time. It reports sampling dependence and effective sample size; it is not a binding-affinity or experimental kinetic measurement.
+
+---
+
+Autocorrelation/figures/Overview/acf_heatmap.png
+Figure F2. Cross-Feature Normalized Autocorrelation Heatmap
+This optional Step F heatmap compares normalized autocorrelation decay across eligible observables. Consult the manifest-linked per-feature trace and ACF panels for full numerical detail. Historical runs without the Step F manifest omit these figures.

@@ -20,6 +20,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+from pymacs_autocorrelation import resolve_settings
 
 
 CONFIG_NAME = "pymacs_run.json"
@@ -377,8 +378,19 @@ def analysis_command(config: dict[str, Any]) -> list[str]:
                     "--interface-min-contact-frac", str(analysis.get("interface_min_contact_fraction", 0.10)),
                     "--interface-frame-step", str(analysis.get("interface_frame_step", 1)),
                     "--interface-max-edges", str(analysis.get("interface_max_edges", 100))]
-        if analysis.get("interface_chain_pairs"):
-            command += ["--interface-chain-pairs", analysis["interface_chain_pairs"]]
+    if analysis.get("interface_chain_pairs"):
+        command += ["--interface-chain-pairs", analysis["interface_chain_pairs"]]
+    # Always forward a complete, resolved Step F contract.  Old run files have
+    # no ACF keys and therefore receive the centralized comprehensive defaults.
+    acf = resolve_settings(saved=analysis)
+    command += ["--autocorrelation" if acf["autocorrelation"] else "--no-autocorrelation",
+                "--acf-mode", str(acf["acf_mode"]), "--acf-max-lag-ns", str(acf["acf_max_lag_ns"]),
+                "--acf-frame-step", str(acf["acf_frame_step"]), "--acf-contact-threshold", str(acf["acf_contact_threshold"]),
+                "--acf-overview-feature-limit", str(acf["acf_overview_feature_limit"]), "--acf-start-ns", str(acf["acf_start_ns"])]
+    if acf["acf_end_ns"] is not None: command += ["--acf-end-ns", str(acf["acf_end_ns"])]
+    if acf["acf_features"]: command += ["--acf-features", str(acf["acf_features"])]
+    if acf["acf_force"]: command.append("--acf-force")
+    if acf["acf_rerender"]: command.append("--acf-rerender")
     return command
 
 

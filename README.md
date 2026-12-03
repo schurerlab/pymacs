@@ -2319,3 +2319,6 @@ Use PyMACS to build reproducible, scriptable GROMACS workflows for:
 - interrupted-run recovery,
 - trajectory analysis, and
 - PDF figurebook generation for downstream interpretation and reporting.
+# Step F: Dynamics, autocorrelation and convergence
+
+Step F runs automatically with every current Step 3 workflow (including old `pymacs_run.json` files). It analyzes all eligible CSV time series and writes `Analysis_Results/Autocorrelation/`. Rerun without MD with `python pymacs_autocorrelation.py --outdir Analysis_Results --acf-force`; use `--acf-mode focused --acf-features id1,id2` for a subset. Defaults are comprehensive, 50 ns maximum lag, saved-frame stride 1, and 25 overview features (the limit never drops numerical/detail output).
