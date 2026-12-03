@@ -84,7 +84,7 @@ class PyMACSRunTests(unittest.TestCase):
             self.assertIn("--mode peptide", contents)
             self.assertIn("--ntomp 16", contents)
             self.assertIn('mode=exclusive_process', contents)
-            self.assertIn('exclusive=(core,alljobs)', contents)
+            self.assertIn('affinity[core(1):cpubind=core', contents)
             self.assertIn('CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-unset}', contents)
 
     def test_cli_dry_run_submission(self):
