@@ -1704,6 +1704,8 @@ Analysis_Results/Autocorrelation/
 
 The manifest is the stable machine-readable index for figures and numerical outputs. It allows PDF/report and dashboard consumers to discover Step F results when present, while historical runs that do not contain the manifest remain fully supported.
 
+For a file-by-file output reference, see the [Step F section of the Output Gallery](docs/OUTPUT_GALLERY.md#step-f-dynamics-autocorrelation-and-convergence-outputs). For an end-to-end example and rerun commands, see the [Step F section of the Use Case Walkthrough](docs/USE_CASE_WALKTHROUGH.md#step-f-dynamics-autocorrelation-and-convergence).
+
 #### Rerun Step F without rerunning MD
 
 Use the standalone utility after Step 3 outputs exist:
