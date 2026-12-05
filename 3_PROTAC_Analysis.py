@@ -52,7 +52,8 @@ PROTAC_PROGRESS_STAGES = (
     "Generate centered Final_Trajectory", "Preprocessing / subset structure generation",
     "Ligand contacts / contact map / network", "Native-contact retention Q",
     "Protein native-contact Q", "Water-bridge analysis", "RMSD / RMSF",
-    "Radius of gyration", "PCA", "Write figure manifest", "Write runtime profile",
+    "Radius of gyration", "PCA", "Protein-protein Interface RIN",
+    "Write figure manifest", "Write runtime profile",
     "Write analysis manifest",
 )
 try:
@@ -520,6 +521,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dry-run", action="store_true", help="Validate inputs, run ligand detection, QC generation, and exit before expensive analysis.")
     parser.add_argument("--quick-test", action="store_true", help="Smoke-test mode: defaults to start=0, end=500, step=10 unless frame flags were explicitly provided.")
     parser.add_argument("--skip-pca", action="store_true", help="Skip PCA analysis.")
+    parser.add_argument("--skip-interface-rin", action="store_true", help="Skip the standard E3-target protein-protein Interface_RIN analysis.")
+    parser.add_argument("--interface-contact-cutoff", type=float, default=None, help="Protein-protein Interface_RIN heavy-atom contact cutoff in angstroms (default: --distance-cutoff).")
+    parser.add_argument("--interface-min-contact-frac", type=float, default=0.10, help="Minimum residue-pair contact fraction shown in Interface_RIN figures (default: 0.10).")
+    parser.add_argument("--interface-frame-step", type=int, default=1, help="Frame stride for the standard E3-target Interface_RIN analysis (default: 1).")
+    parser.add_argument("--interface-max-edges", type=int, default=100, help="Maximum residue-residue edges shown in Interface_RIN figures (default: 100).")
     parser.add_argument("--skip-network", action="store_true", help="Skip ligand interaction network generation.")
     parser.add_argument("--skip-contact-map", action="store_true", help="Skip ligand contact heatmap generation.")
     parser.add_argument("--skip-rmsf", action="store_true", help="Skip RMSF outputs.")
@@ -4114,6 +4120,38 @@ def write_empty_manifest(registry: FigureRegistry) -> Tuple[Path, Path]:
     return registry.write()
 
 
+def run_protein_interface_rin(args, outdir: Path) -> Path:
+    """Publish the standard E3-target interface dossier beside PROTAC outputs."""
+    script_path = Path(__file__).with_name("3C_Interface_RIN.py")
+    if not script_path.is_file():
+        raise FileNotFoundError(f"Required Interface_RIN script was not found: {script_path}")
+    if args.interface_frame_step < 1:
+        raise ValueError("--interface-frame-step must be at least 1.")
+    interface_outdir = outdir.parent / "Interface_RIN"
+    cutoff = args.interface_contact_cutoff if args.interface_contact_cutoff is not None else args.distance_cutoff
+    command = [
+        sys.executable, str(script_path),
+        "--topo", str(Path(args.topo).resolve()),
+        "--traj", str(Path(args.traj).resolve()),
+        "--atomindex", str(Path(args.atomindex).resolve()),
+        "--outdir", str(interface_outdir),
+        "--contact-cutoff", str(cutoff),
+        "--min-contact-frac", str(args.interface_min_contact_frac),
+        "--frame-step", str(args.interface_frame_step),
+        "--max-edges", str(args.interface_max_edges),
+        "--headless",
+    ]
+    log("🧬 Launching standard E3-target Interface_RIN analysis")
+    log(f"   Output: {interface_outdir}")
+    rc = stream_subprocess(command)
+    if rc != 0:
+        raise RuntimeError(f"Interface_RIN failed with exit code {rc}.")
+    manifest = interface_outdir / "interface_analysis_manifest.json"
+    if not file_exists(manifest):
+        raise RuntimeError("Interface_RIN completed without interface_analysis_manifest.json.")
+    return interface_outdir
+
+
 def write_analysis_manifest(args, outdir: Path) -> None:
     numerical_outputs = sorted(
         [
@@ -4148,6 +4186,10 @@ def write_analysis_manifest(args, outdir: Path) -> None:
             "skip_preprocess": bool(args.skip_preprocess),
             "skip_rmsf": bool(args.skip_rmsf),
             "skip_pca": bool(args.skip_pca),
+            "skip_interface_rin": bool(args.skip_interface_rin),
+            "interface_contact_cutoff_A": float(args.interface_contact_cutoff if args.interface_contact_cutoff is not None else args.distance_cutoff),
+            "interface_min_contact_frac": float(args.interface_min_contact_frac),
+            "interface_frame_step": int(args.interface_frame_step),
             "analyze_water_bridges": bool(args.analyze_water_bridges),
             "water_bridge_cutoff_A": float(args.water_bridge_cutoff),
             "water_pocket_cutoff_A": float(args.water_pocket_cutoff),
@@ -4523,6 +4565,11 @@ def main() -> int:
         )
     elif args.skip_pca:
         log("Skipping PCA by request.")
+
+    if args.skip_interface_rin:
+        log("Skipping standard E3-target Interface_RIN by request.")
+    else:
+        execute_stage(runtime_profiler, "Protein-protein Interface RIN", run_protein_interface_rin, args, outdir)
 
     execute_stage(runtime_profiler, "Write figure manifest", figure_registry.write)
     execute_stage(runtime_profiler, "Write runtime profile", runtime_profiler.write)
